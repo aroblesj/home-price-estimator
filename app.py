@@ -4,6 +4,12 @@ import streamlit as st
 import joblib
 import plotly.express as px
 
+st.set_page_config(
+    page_title="USA Home Price Estimator",
+    layout="wide",
+)
+
+
 @st.cache_resource
 def load_model_artifacts():
     """Load the trained model and location mappings once into memory."""
@@ -31,9 +37,9 @@ st.sidebar.markdown("Select your options:", text_alignment="center")
 
 # Property feature inputs
 st.sidebar.subheader("Features", text_alignment="center")
-beds = st.sidebar.slider("Number of bedrooms:", min_value=1, max_value=10)
-baths = st.sidebar.slider("Number of bathrooms:", min_value=1, max_value=10)
-size = st.sidebar.slider("Square Footage:", min_value=200, max_value=15000)
+beds = st.sidebar.slider("Number of bedrooms:", min_value=1, max_value=10, value=3)
+baths = st.sidebar.slider("Number of bathrooms:", min_value=1, max_value=10, value=2)
+size = st.sidebar.slider("Square Footage:", min_value=200, max_value=15000, value=1800, step=50)
 
 # Location inputs
 st.sidebar.subheader('Location', text_alignment="center")
@@ -45,7 +51,7 @@ filtered_cities = sorted([c for c in filtered_cities if c in city_map])
 selected_city = st.sidebar.selectbox("Select City:", filtered_cities)
 
 # Run prediction and render dashboard tabs
-if st.sidebar.button("Estimate Price"):
+if st.sidebar.button("Estimate Price", type="primary", use_container_width=True):
     state_val = state_map.get(selected_state, metadata['state_val'])
     city_val = city_map.get(selected_city, metadata['city_val'])
 
@@ -75,7 +81,7 @@ if st.sidebar.button("Estimate Price"):
         f"{diff_vs_city:+,.0f} ({pct_vs_city:+.1f}%) vs. city avg",
     )
     col2.metric("Price per Sq. Ft.", f"${price_per_sqft:,.0f} / sqft")
-    col3.metric("Likely Range (10th–90th)", f"${low_val:,.0f} – ${high_val:,.0f}")
+    col3.metric("Likely Range (10th–90th)", f"\\${low_val:,.0f} – \\${high_val:,.0f}")
 
     st.info(f"Location: {selected_city}, {selected_state} | Configuration: {beds} bd / {baths} ba | Size: {size:,} sqft")
 
@@ -141,5 +147,23 @@ if st.sidebar.button("Estimate Price"):
         st.text("The comparison shows your home’s estimated value against the average prices in your city and state, providing context for its local market position.", text_alignment="center")
 
 else:
-    st.info("ℹ️ Configure sidebar options and click ‘Estimate Price’ to see your home’s estimated market value.")
-    st.image("resources/landing_image.svg")
+    st.title("USA Home Price Estimator", text_alignment="center")
+    st.caption("Instant residential property valuations powered by a Random Forest model trained on 1M+ US real estate listings.", text_alignment="center")
+    st.divider()
+
+    st.info("Configure property features and location in the sidebar, then click **Estimate Price** to generate a valuation.")
+    st.markdown("### What You Get", text_alignment="center")
+    st.markdown(
+        "- **Market Valuation & Range:** Point estimate paired with a 10th–90th percentile confidence interval.\n"
+        "- **Local Benchmarks:** Price per sq. ft. and comparison against city and state averages.\n"
+        "- **Size Sensitivity:** Interactive trend showing how square footage impacts value in your area.",
+        text_alignment="center"
+    )
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Training Records", "1.07M+")
+    m2.metric("States Covered", f"{len(state_map)}")
+    m3.metric("Cities Covered", f"{len(city_map):,}")
+    st.divider()
+
+    st.image("resources/landing_image.svg", width="stretch")
